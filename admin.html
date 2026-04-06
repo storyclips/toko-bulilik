@@ -105,15 +105,25 @@
             </div>
             <div class="form-group">
                 <label for="hargaBeli">Harga Beli dari Nota (Rp):</label>
-                <input type="number" id="hargaBeli" placeholder="Contoh: 15000" required>
+                <input type="text" id="hargaBeli" placeholder="Contoh: 15.000" required>
             </div>
             <div class="form-group">
                 <label for="hargaJualEcer">Harga Jual Ecer (Rp):</label>
-                <input type="number" id="hargaJualEcer" placeholder="Contoh: 18000" required>
+                <input type="text" id="hargaJualEcer" placeholder="Contoh: 18.000" required>
             </div>
             <div class="form-group">
                 <label for="hargaJualGrosir">Harga Jual Grosir (Rp):</label>
-                <input type="number" id="hargaJualGrosir" placeholder="Contoh: 17000" required>
+                <input type="text" id="hargaJualGrosir" placeholder="Contoh: 17.000" required>
+            </div>
+            <div class="form-group" style="margin-top: 20px;">
+                <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="gunakanStok" style="width: 20px; height: 20px; cursor: pointer;"> 
+                    <span>Aktifkan Manajemen Stok <small style="display:block; color:#666; font-weight:normal;">(Otomatis menjadi nonaktif jika stok habis 0)</small></span>
+                </label>
+            </div>
+            <div class="form-group" id="stokGroup" style="display: none; background-color: #f8f9fa; padding: 10px; border: 1px dashed #ccc; border-radius: 4px;">
+                <label for="stokBarang" style="color: #007bff;">Jumlah Stok Awal:</label>
+                <input type="number" id="stokBarang" placeholder="Contoh: 50">
             </div>
             <div class="form-group">
                 <label for="statusDaftar">Status Barang:</label>
@@ -163,14 +173,19 @@
         </div>
     </div>
 
-    <!-- Area Upload Data JSON -->
+    <!-- Area Upload / Export Data JSON -->
     <div class="container" style="margin-bottom: 40px;">
-        <h2>Upload Data JSON (Bulk Insert)</h2>
-        <p style="font-size: 14px; color: #555;">Pilih file <b>harga_jual.json</b> untuk memasukkan banyak data sekaligus.</p>
+        <h2>Upload & Export Data JSON</h2>
+        <p style="font-size: 14px; color: #555;">Gunakan fitur ini untuk backup data atau memasukkan banyak data sekaligus.</p>
+        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+            <button id="btnExportJson" type="button" style="background-color: #17a2b8;">⬇️ Export Data ke JSON</button>
+        </div>
+        <div style="border-top: 1px dashed #ccc; margin: 15px 0;"></div>
         <div class="form-group">
+            <label>Upload File JSON Baru:</label>
             <input type="file" id="fileJson" accept=".json">
         </div>
-        <button id="btnUploadJson" type="button" style="background-color: #28a745;">Upload ke Database</button>
+        <button id="btnUploadJson" type="button" style="background-color: #28a745;">⬆️ Upload ke Database</button>
         <p id="uploadStatus"></p>
     </div>
 
@@ -256,14 +271,48 @@
             }
         });
 
+        // --- FUNGSI FORMAT RUPIAH OTOMATIS & STOK ---
+        function formatRupiah(angka) {
+            let number_string = angka.toString().replace(/[^,\d]/g, '');
+            let split = number_string.split(',');
+            let sisa = split[0].length % 3;
+            let rupiah = split[0].substr(0, sisa);
+            let ribuan = split[0].substr(sisa).match(/\d{3}/gi);
+            if (ribuan) {
+                let separator = sisa ? '.' : '';
+                rupiah += separator + ribuan.join('.');
+            }
+            return split[1] != undefined ? rupiah + ',' + split[1] : rupiah;
+        }
+
+        function cleanRupiah(rupiahStr) {
+            if(!rupiahStr) return 0;
+            return parseFloat(rupiahStr.toString().replace(/\./g, '').replace(/,/g, '.')) || 0;
+        }
+
+        ['hargaBeli', 'hargaJualEcer', 'hargaJualGrosir'].forEach(id => {
+            document.getElementById(id).addEventListener('input', function(e) {
+                this.value = formatRupiah(this.value);
+            });
+        });
+
+        document.getElementById('gunakanStok').addEventListener('change', function() {
+            document.getElementById('stokGroup').style.display = this.checked ? 'block' : 'none';
+        });
+
         // Fungsi-fungsi Form Edit
         function populateForm(item, id) {
             document.getElementById('docId').value = id;
             document.getElementById('namaBarang').value = item.nama_barang;
-            document.getElementById('hargaBeli').value = item.harga_beli || 0;
-            document.getElementById('hargaJualEcer').value = item.harga_jual_ecer || item.harga_jual || 0;
-            document.getElementById('hargaJualGrosir').value = item.harga_jual_grosir || 0;
+            document.getElementById('hargaBeli').value = formatRupiah((item.harga_beli || 0).toString());
+            document.getElementById('hargaJualEcer').value = formatRupiah((item.harga_jual_ecer || item.harga_jual || 0).toString());
+            document.getElementById('hargaJualGrosir').value = formatRupiah((item.harga_jual_grosir || 0).toString());
             document.getElementById('statusDaftar').value = item.status === 'nonaktif' ? 'nonaktif' : 'aktif';
+
+            const useStok = item.gunakan_stok || false;
+            document.getElementById('gunakanStok').checked = useStok;
+            document.getElementById('stokGroup').style.display = useStok ? 'block' : 'none';
+            document.getElementById('stokBarang').value = item.stok || '';
 
             document.getElementById('formTitle').textContent = "Edit Harga Barang";
             document.getElementById('btnSimpan').style.display = 'none';
@@ -276,6 +325,8 @@
         function resetForm() {
             document.getElementById('formBarang').reset();
             document.getElementById('docId').value = '';
+            document.getElementById('gunakanStok').checked = false;
+            document.getElementById('stokGroup').style.display = 'none';
             document.getElementById('formTitle').textContent = "Input Harga Barang";
             document.getElementById('btnSimpan').style.display = 'block';
             document.getElementById('btnUpdate').style.display = 'none';
@@ -307,9 +358,11 @@
             if (document.getElementById('docId').value) return; // Mencegah form tersubmit saat mode edit
             
             const nama = document.getElementById('namaBarang').value;
-            const hargaBeli = parseFloat(document.getElementById('hargaBeli').value);
-            const hargaJualEcer = parseFloat(document.getElementById('hargaJualEcer').value);
-            const hargaJualGrosir = parseFloat(document.getElementById('hargaJualGrosir').value);
+            const hargaBeli = cleanRupiah(document.getElementById('hargaBeli').value);
+            const hargaJualEcer = cleanRupiah(document.getElementById('hargaJualEcer').value);
+            const hargaJualGrosir = cleanRupiah(document.getElementById('hargaJualGrosir').value);
+            const gunakanStok = document.getElementById('gunakanStok').checked;
+            const stokBarang = gunakanStok ? parseInt(document.getElementById('stokBarang').value || 0) : 0;
             const statusText = document.getElementById('status');
 
             statusText.textContent = "Menyimpan data...";
@@ -322,6 +375,8 @@
                     harga_jual_ecer: hargaJualEcer,
                     harga_jual_grosir: hargaJualGrosir,
                     status: document.getElementById('statusDaftar').value,
+                    gunakan_stok: gunakanStok,
+                    stok: stokBarang,
                     waktu_input: new Date()
                 });
                 
@@ -348,10 +403,12 @@
             try {
                 await updateDoc(doc(db, "daftar_barang", id), {
                     nama_barang: document.getElementById('namaBarang').value,
-                    harga_beli: parseFloat(document.getElementById('hargaBeli').value),
-                    harga_jual_ecer: parseFloat(document.getElementById('hargaJualEcer').value),
-                    harga_jual_grosir: parseFloat(document.getElementById('hargaJualGrosir').value),
+                    harga_beli: cleanRupiah(document.getElementById('hargaBeli').value),
+                    harga_jual_ecer: cleanRupiah(document.getElementById('hargaJualEcer').value),
+                    harga_jual_grosir: cleanRupiah(document.getElementById('hargaJualGrosir').value),
                     status: document.getElementById('statusDaftar').value,
+                    gunakan_stok: document.getElementById('gunakanStok').checked,
+                    stok: document.getElementById('gunakanStok').checked ? parseInt(document.getElementById('stokBarang').value || 0) : 0,
                     waktu_update: new Date()
                 });
                 statusText.textContent = "Berhasil diupdate!";
@@ -411,7 +468,7 @@
                         await addDoc(collection(db, "daftar_barang"), {
                             nama_barang: item.nama_barang,
                             harga_beli: item.harga_beli,
-                            harga_jual_ecer: item.harga_jual_ecer || 0,
+                            harga_jual_ecer: item.harga_jual_ecer || item.harga_jual || 0, // Fallback untuk data backup lawas
                             harga_jual_grosir: item.harga_jual_grosir || 0,
                             status: "aktif",
                             waktu_input: new Date()
@@ -430,6 +487,51 @@
             };
             
             reader.readAsText(file);
+        });
+
+        // Menangani Export JSON
+        document.getElementById('btnExportJson').addEventListener('click', async () => {
+            const uploadStatus = document.getElementById('uploadStatus');
+            uploadStatus.textContent = "Menyiapkan data export...";
+            uploadStatus.style.color = "#007bff";
+            
+            try {
+                const querySnapshot = await getDocs(collection(db, "daftar_barang"));
+                let dataExport = [];
+                
+                querySnapshot.forEach((docItem) => {
+                    const data = docItem.data();
+                    dataExport.push({
+                        nama_barang: data.nama_barang || "",
+                        harga_beli: data.harga_beli || 0,
+                        harga_jual_ecer: data.harga_jual_ecer || data.harga_jual || 0,
+                        harga_jual_grosir: data.harga_jual_grosir || 0,
+                        status: data.status || "aktif",
+                        gunakan_stok: data.gunakan_stok || false,
+                        stok: data.stok || 0
+                    });
+                });
+
+                if (dataExport.length === 0) {
+                    uploadStatus.textContent = "Tidak ada data untuk di-export!";
+                    uploadStatus.style.color = "red";
+                    return;
+                }
+
+                const jsonString = JSON.stringify(dataExport, null, 2);
+                const blob = new Blob([jsonString], { type: "application/json" });
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(blob);
+                link.download = `backup_barang_${new Date().toISOString().split('T')[0]}.json`;
+                link.click();
+
+                uploadStatus.textContent = `Berhasil meng-export ${dataExport.length} data barang!`;
+                uploadStatus.style.color = "green";
+            } catch (error) {
+                console.error("Export error:", error);
+                uploadStatus.textContent = "Gagal export data: " + error.message;
+                uploadStatus.style.color = "red";
+            }
         });
 
         // --- FITUR RIWAYAT TRANSAKSI ---
@@ -472,6 +574,7 @@
                 tbody.innerHTML = '';
                 currentTransactions = [];
                 let totalPendapatan = 0;
+                let totalModalKeseluruhan = 0;
                 
                 if (querySnapshot.empty) {
                     tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Tidak ada transaksi pada periode ini.</td></tr>';
@@ -489,6 +592,17 @@
 
                 currentTransactions.forEach(data => {
                     totalPendapatan += data.total;
+                    
+                    let currentModal = 0;
+                    if (data.total_modal !== undefined) {
+                        currentModal = data.total_modal;
+                    } else if (data.items) {
+                        data.items.forEach(item => {
+                            currentModal += (item.harga_beli || 0) * item.qty;
+                        });
+                    }
+                    totalModalKeseluruhan += currentModal;
+
                     const tr = document.createElement('tr');
                     const tgl = data.waktu.toDate().toLocaleString('id-ID');
                     const formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' });
@@ -505,8 +619,14 @@
                 });
                 
                 // Tambahkan Baris Total Pendapatan
+                const totalPendapatanBersih = totalPendapatan - totalModalKeseluruhan;
                 const trTotal = document.createElement('tr');
-                trTotal.innerHTML = `<td colspan="4" style="text-align:right; font-weight:bold; padding-top: 15px;">Total Pendapatan Periode Ini: <span style="color:#28a745; font-size:18px;">${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(totalPendapatan)}</span></td>`;
+                trTotal.innerHTML = `
+                    <td colspan="4" style="text-align:right; font-weight:bold; padding-top: 15px;">
+                        <div style="margin-bottom: 5px; color:#555; font-size:14px;">Total Pendapatan Kotor: <span style="color:#007bff; font-size:16px;">${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(totalPendapatan)}</span></div>
+                        <div style="margin-bottom: 5px; color:#555; font-size:14px;">Total Modal Barang: <span style="color:#dc3545; font-size:16px;">${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(totalModalKeseluruhan)}</span></div>
+                        <div style="margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 10px; font-size:16px;">Total Laba Bersih: <span style="color:#28a745; font-size:18px;">${new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(totalPendapatanBersih)}</span></div>
+                    </td>`;
                 tbody.appendChild(trTotal);
             } catch(error) {
                 console.error(error);
@@ -528,14 +648,22 @@
 
         document.getElementById('btnExportCSV').addEventListener('click', () => {
             if (currentTransactions.length === 0) return alert("Tidak ada data untuk diexport!");
-            let csvContent = "Tanggal,Total Pendapatan,Tunai,Kembalian,Detail Item\n";
+            // Gunakan Titik Koma (;) agar rapi saat dibuka di MS Excel Indonesia
+            let csvContent = "Tanggal;Total Pendapatan;Total Modal;Laba Bersih;Tunai;Kembalian;Detail Item\n";
             currentTransactions.forEach(t => {
                 const tgl = t.waktu.toDate().toLocaleString('id-ID').replace(/,/g, '');
                 const itemsStr = '"' + t.items.map(i => `${i.qty}x ${i.nama.replace(/"/g, '""')}`).join(', ') + '"';
-                csvContent += `${tgl},${t.total},${t.tunai},${t.kembali},${itemsStr}\n`;
+                
+                let modal = t.total_modal !== undefined ? t.total_modal : 0;
+                if (t.total_modal === undefined && t.items) {
+                    modal = t.items.reduce((sum, item) => sum + (item.harga_beli || 0) * item.qty, 0);
+                }
+                const laba = t.total - modal;
+                
+                csvContent += `${tgl};${t.total};${modal};${laba};${t.tunai};${t.kembali};${itemsStr}\n`;
             });
             const link = document.createElement("a");
-            link.href = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }));
+            link.href = URL.createObjectURL(new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' })); // Tambah \uFEFF agar karakter UTF-8 terbaca
             link.download = `Laporan_Transaksi_${document.getElementById('filterBulan').value}.csv`;
             link.click();
         });
