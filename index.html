@@ -5,187 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" href="assets/tokobulilik.png" type="image/png">
     <title>Input Daftar Harga Barang</title>
-    <style>
-        body { 
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
-            padding: 20px; 
-            background-color: #f4f7f6;
-        }
-        .container {
-            max-width: 500px; 
-            margin: auto; 
-            background: white; 
-            padding: 20px 30px; 
-            border-radius: 8px; 
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-        }
-        .form-group { margin-bottom: 15px; }
-        label { display: block; margin-bottom: 5px; font-weight: bold; color: #333;}
-        input { 
-            width: 100%; 
-            padding: 10px; 
-            box-sizing: border-box; 
-            border: 1px solid #ccc; 
-            border-radius: 4px;
-        }
-        button { 
-            width: 100%;
-            padding: 12px; 
-            background-color: #007bff; 
-            color: white; 
-            border: none; 
-            border-radius: 4px;
-            cursor: pointer; 
-            font-size: 16px;
-            font-weight: bold;
-        }
-        button:hover { background-color: #0056b3; }
-        #status { margin-top: 15px; font-weight: bold; text-align: center; }
-
-        /* Tambahan CSS untuk Tab Toggle */
-        .tab-container { display: flex; gap: 10px; margin-bottom: 15px; }
-        .tab-btn { 
-            flex: 1; 
-            padding: 10px; 
-            cursor: pointer; 
-            background-color: white; 
-            color: #007bff; 
-            border: 2px solid #007bff; 
-            border-radius: 4px; 
-            font-weight: bold; 
-        }
-        .tab-btn.active { background-color: #007bff; color: white; }
-
-        /* Tambahan CSS untuk Tabel Pencarian */
-        .mt-20 { margin-top: 20px; }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-        }
-        table, th, td { border: 1px solid #ccc; }
-        th, td {
-            padding: 10px;
-            text-align: left;
-        }
-        th { background-color: #007bff; color: white; }
-
-        /* Layout Kasir & Keranjang */
-        .kasir-container { display: flex; gap: 20px; flex-wrap: wrap; max-width: 1100px; margin: auto; margin-top: 20px; }
-        .panel-kiri { flex: 2; min-width: 350px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
-        .panel-kanan { flex: 1; min-width: 300px; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); align-self: flex-start; }
-        .btn-beli { background-color: #28a745; color: white; border: none; padding: 5px 8px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: bold; margin: 2px; }
-        .btn-beli-grosir { background-color: #17a2b8; }
-        .tabel-keranjang { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
-        .tabel-keranjang th, .tabel-keranjang td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 13px; }
-        .qty-btn { width: 20px; height: 20px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 12px; padding: 0; line-height: 1; vertical-align: middle; }
-        .qty-input { width: 30px; text-align: center; border: 1px solid #ccc; border-radius: 4px; padding: 2px 0; font-weight: bold; font-size: 13px; -moz-appearance: textfield; vertical-align: middle; margin: 0 2px; }
-        .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-
-        /* Tampilan Mobile & Scroll to Top */
-        .mobile-only { display: none; }
-        .table-responsive { width: 100%; overflow-x: auto; }
-        @media (max-width: 768px) {
-            body { padding: 12px; }
-            .container { padding: 18px 16px; }
-            .kasir-container { flex-direction: column; gap: 16px; }
-            .panel-kiri, .panel-kanan { min-width: auto; width: 100%; padding: 18px; }
-            .panel-kanan { align-self: stretch; }
-            .tab-container { flex-direction: column; }
-            .tab-btn { width: 100%; }
-            .mobile-only { display: inline-block; }
-            .table-responsive { overflow-x: auto; }
-            .table-responsive table { min-width: 620px; }
-            table th, table td { padding: 8px !important; font-size: 12px; }
-            .btn-beli { padding: 4px 6px; font-size: 11px; margin: 2px 0; display: inline-block; }
-            .panel-kiri h2, .panel-kanan h2 { font-size: 18px; }
-            .panel-kanan input[type=number] { width: 100%; }
-            #btnPrint, #btnKosongkan { width: 100%; padding: 12px; font-size: 15px; }
-            .btn-beli-grosir { white-space: normal; }
-        }
-        #btnBackToTop {
-            position: fixed;
-            bottom: 25px;
-            right: 25px;
-            background: linear-gradient(135deg, #007bff, #0056b3);
-            color: white;
-            border: none;
-            border-radius: 50%;
-            width: 55px;
-            height: 55px;
-            cursor: pointer;
-            box-shadow: 0 4px 12px rgba(0, 123, 255, 0.4);
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(20px);
-            transition: all 0.3s ease;
-        }
-        #btnBackToTop.show {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-        #btnBackToTop:hover {
-            background: linear-gradient(135deg, #0056b3, #003d82);
-            transform: translateY(-5px);
-            box-shadow: 0 6px 16px rgba(0, 123, 255, 0.6);
-        }
-        #btnBackToTop svg {
-            width: 28px;
-            height: 28px;
-            stroke-width: 2.5;
-        }
-
-        /* Toast Notifications */
-        #toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; width: max-content; max-width: 90vw; }
-        .toast { background-color: #333; color: #fff; padding: 12px 20px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); font-size: 14px; opacity: 0; transition: opacity 0.3s, transform 0.3s; transform: translateY(20px); text-align: center; }
-        .toast.show { opacity: 1; transform: translateY(0); }
-        .toast.error { background-color: #dc3545; }
-        .toast.success { background-color: #28a745; }
-        .toast.warning { background-color: #ffc107; color: #333; font-weight: bold; }
-
-        /* Print Struk Thermal */
-        @media print {
-            body > * { display: none !important; }
-            #areaStruk { 
-                display: block !important; 
-                width: 58mm; /* Ukuran printer thermal standar */
-                margin: 0; 
-                padding: 0; 
-                font-family: 'Courier New', Courier, monospace; 
-                font-size: 12px; 
-                color: black;
-            }
-            @page { margin: 0; }
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 </head>
 <body>
-    <div style="text-align: right; padding: 10px; max-width: 500px; margin: auto;">
-        <a href="admin.html" style="text-decoration: none; color: #007bff; font-weight: bold;">⚙️ Ke Halaman Admin</a>
+    <!-- Top Navigation Bar -->
+    <div class="top-navbar">
+        <div class="brand">🛒 Kasir Toko Bu Lilik</div>
+        <a href="admin.html" class="admin-link">⚙️ Ke Halaman Admin</a>
     </div>
 
     <!-- Area Kasir & Pencarian Barang -->
     <div class="kasir-container">
         <!-- Panel Kiri: Pencarian -->
         <div class="panel-kiri">
-            <h2 style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                Cari & Pilih Barang
-                <button type="button" id="btnScrollToCart" class="mobile-only" style="width: auto; padding: 5px 10px; font-size: 14px; background-color: #ffc107; color: #333; font-weight: bold; border-radius: 4px; border: none; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">
-                    🛒 Keranjang (<span id="cartBadge">0</span>)
-                </button>
-            </h2>
+            <h2 style="margin-top: 0; margin-bottom: 15px;">Cari & Pilih Barang</h2>
             <div class="tab-container">
                 <button class="tab-btn active" id="btnAktif">Barang Aktif</button>
                 <button class="tab-btn" id="btnNonaktif">Barang Nonaktif</button>
             </div>
             <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-                <input type="text" id="searchInput" placeholder="Ketik nama atau scan barcode...">
+                <div style="flex: 1; position: relative;">
+                    <input type="text" id="searchInput" placeholder="Ketik nama atau scan barcode..." style="padding-right: 35px;" autofocus>
+                    <button type="button" id="btnClearSearch" style="position: absolute; right: 5px; top: 50%; transform: translateY(-50%); background: transparent; border: none; font-size: 16px; color: #888; cursor: pointer; display: none; padding: 5px; width: auto; line-height: 1;">✖</button>
+                </div>
                 <button type="button" id="btnScanIndex" style="width: auto; background-color: #6c757d; color: white; border: none; border-radius: 4px; padding: 0 15px; font-weight: bold; cursor: pointer;">📷 Scan</button>
             </div>
             <div id="readerIndex" style="width: 100%; margin-bottom: 15px; display: none;"></div>
@@ -268,6 +111,23 @@
             <polyline points="18 15 12 9 6 15"></polyline>
         </svg>
     </button>
+
+    <!-- Mobile Bottom Navigation (Tampil Hanya di HP) -->
+    <div class="bottom-navbar">
+        <a href="#" class="nav-item active" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">
+            <i>📦</i>
+            <span>Kasir</span>
+        </a>
+        <a href="#areaKeranjang" class="nav-item" id="btnScrollToCartBottom">
+            <i>🛒</i>
+            <span>Keranjang</span>
+            <span class="badge cart-badge">0</span>
+        </a>
+        <a href="admin.html" class="nav-item">
+            <i>⚙️</i>
+            <span>Admin</span>
+        </a>
+    </div>
 
     <!-- Menggunakan Firebase SDK v10 (Modular) -->
     <script type="module">
@@ -364,10 +224,11 @@
             applyFilterAndRender();
         });
         
-        // Fitur klik tombol keranjang pada mobile
-        const btnScrollToCart = document.getElementById('btnScrollToCart');
-        if(btnScrollToCart) {
-            btnScrollToCart.addEventListener('click', () => {
+        // Fitur klik menu keranjang pada menu bawah (mobile)
+        const btnScrollToCartBottom = document.getElementById('btnScrollToCartBottom');
+        if(btnScrollToCartBottom) {
+            btnScrollToCartBottom.addEventListener('click', (e) => {
+                e.preventDefault();
                 document.getElementById('areaKeranjang').scrollIntoView({ behavior: 'smooth' });
             });
         }
@@ -465,8 +326,7 @@
 
         function updateCartBadge() {
             const totalQty = keranjang.reduce((sum, item) => sum + item.qty, 0);
-            const badge = document.getElementById('cartBadge');
-            if (badge) badge.innerText = totalQty;
+            document.querySelectorAll('.cart-badge').forEach(el => el.innerText = totalQty);
         }
 
         function renderKeranjang() {
@@ -490,6 +350,7 @@
                 const subtotal = item.qty * item.harga;
                 total += subtotal;
                 const tr = document.createElement('tr');
+                tr.className = 'cart-item';
                 tr.innerHTML = `
                     <td>
                         <div style="font-weight: bold;">${item.nama}</div>
@@ -516,12 +377,15 @@
             const kembali = dibayar - totalBelanjaNominal;
             
             const kembalianEl = document.getElementById('uangKembalian');
-            if (kembali < 0 && dibayar > 0) {
+            if (totalBelanjaNominal === 0) {
+                kembalianEl.innerText = formatter.format(0);
+                kembalianEl.style.color = "#dc3545";
+            } else if (kembali < 0 && dibayar > 0) {
                 kembalianEl.innerText = "Kurang: " + formatter.format(Math.abs(kembali));
-                kembalianEl.style.color = "red";
+                kembalianEl.style.color = "#dc3545";
             } else {
                 kembalianEl.innerText = formatter.format(kembali > 0 ? kembali : 0);
-                kembalianEl.style.color = kembali > 0 ? "#28a745" : "#dc3545";
+                kembalianEl.style.color = "#28a745"; // Hijau jika kembalian sudah pas/lebih
             }
         }
 
@@ -607,6 +471,7 @@
                 await addDoc(collection(db, "transaksi"), transaksiData);
                 
                 // --- UPDATE PENGURANGAN STOK BARANG ---
+                const updatePromises = [];
                 for (const item of keranjang) {
                     const product = allProducts.find(p => p.id === item.id);
                     if (product && product.gunakan_stok) {
@@ -618,8 +483,8 @@
                             updateData.status = 'nonaktif';
                         }
 
-                        // Perbarui data ke Database Firestore
-                        await updateDoc(doc(db, "daftar_barang", item.id), updateData);
+                        // Push promise ke array agar dieksekusi secara paralel (bersamaan)
+                        updatePromises.push(updateDoc(doc(db, "daftar_barang", item.id), updateData));
 
                         // Perbarui data di variabel lokal memori agar langsung hilang tanpa direfresh
                         product.stok = updateData.stok;
@@ -628,8 +493,9 @@
                         }
                     }
                 }
+                await Promise.all(updatePromises);
                 
-                applyFilterAndRender(); // Render ulang agar yang nonaktif hilang dari "Aktif"
+                applyFilterAndRender(false); // Render ulang tanpa mereset limit paginasi
 
                 // Print setalah berhasil disimpan
                 window.print(); 
@@ -707,7 +573,7 @@
                     return true;
                 });
 
-                applyFilterAndRender();
+                applyFilterAndRender(false);
 
                 // Jika keranjang perlu update, render ulang
                 if (keranjangNeedsUpdate) {
@@ -721,7 +587,7 @@
         }
 
         // Filter pencarian & status, kemudian memanggil render
-        function applyFilterAndRender() {
+        function applyFilterAndRender(resetLimit = true) {
             const searchKeyword = document.getElementById('searchInput').value.toLowerCase();
             
             filteredProducts = allProducts.filter(item => {
@@ -732,7 +598,9 @@
                 return nama.includes(searchKeyword);
             });
             
-            displayLimit = 12; // Reset limit saat pencarian / ganti tab
+            if (resetLimit) {
+                displayLimit = 12; // Reset limit saat pencarian / ganti tab
+            }
             renderTable();
         }
 
@@ -750,6 +618,7 @@
 
             itemsToDisplay.forEach(data => {
                 const tr = document.createElement('tr');
+                tr.className = 'product-item';
                 const namaBarang = data.nama_barang || "Tanpa Nama";
                 const hargaEcer = parseFloat(data.harga_jual_ecer || data.harga_jual || 0);
                 const hargaGrosir = parseFloat(data.harga_jual_grosir || 0);
@@ -768,9 +637,11 @@
                 tr.innerHTML = `
                     <td>${namaTampil}</td><td>${hargaEcerRp}</td><td>${hargaGrosirRp}</td>
                     <td>
-                        <button class="btn-beli" onclick="tambahKeKeranjang('${data.id}', '${safeNama}', ${hargaEcer}, false)">+ Ecer</button>
-                        ${hargaGrosir > 0 ? `<button class="btn-beli btn-beli-grosir" onclick="tambahKeKeranjang('${data.id}', '${safeNama}', ${hargaGrosir}, true)">+ Grosir</button>` : ''}
-                        <div style="margin-top: 5px;">
+                        <div style="display: flex; gap: 5px;">
+                            <button class="btn-beli" onclick="tambahKeKeranjang('${data.id}', '${safeNama}', ${hargaEcer}, false)">+ Ecer</button>
+                            ${hargaGrosir > 0 ? `<button class="btn-beli btn-beli-grosir" onclick="tambahKeKeranjang('${data.id}', '${safeNama}', ${hargaGrosir}, true)">+ Grosir</button>` : ''}
+                        </div>
+                        <div style="margin-top: 6px;">
                             <a href="admin.html?id=${data.id}" style="color: #ffc107; text-decoration: none; font-size: 12px; font-weight: bold;">✏️ Edit</a>
                         </div>
                     </td>
@@ -799,8 +670,18 @@
         });
 
         // Fitur pencarian otomatis saat mengetik
-        document.getElementById('searchInput').addEventListener('keyup', function() {
+        const searchInput = document.getElementById('searchInput');
+        const btnClearSearch = document.getElementById('btnClearSearch');
+
+        searchInput.addEventListener('input', function() {
+            btnClearSearch.style.display = this.value.length > 0 ? 'block' : 'none';
             applyFilterAndRender();
+        });
+
+        btnClearSearch.addEventListener('click', function() {
+            searchInput.value = '';
+            searchInput.dispatchEvent(new Event('input')); // Otomatis merender ulang dan menyembunyikan tanda 'x'
+            searchInput.focus(); // Kembalikan fokus kursor ke kolom pencarian
         });
 
         // Fitur Scan Barcode Kasir
@@ -813,7 +694,7 @@
                 html5QrcodeScannerIndex.render((decodedText) => {
                     const searchInput = document.getElementById('searchInput');
                     searchInput.value = decodedText;
-                    searchInput.dispatchEvent(new Event('keyup')); // Trigger pencarian otomatis
+                    searchInput.dispatchEvent(new Event('input')); // Trigger pencarian otomatis
                     html5QrcodeScannerIndex.clear();
                     readerDiv.style.display = 'none';
                 }, undefined);

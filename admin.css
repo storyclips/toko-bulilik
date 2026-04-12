@@ -1,0 +1,136 @@
+body { 
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    padding: 20px; 
+    background-color: #f4f7f6;
+}
+.container {
+    max-width: 500px; 
+    margin: auto; 
+    background: white; 
+    padding: 20px 30px; 
+    border-radius: 8px; 
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+}
+.form-group { margin-bottom: 15px; }
+label { display: block; margin-bottom: 5px; font-weight: bold; color: #333;}
+input, textarea { 
+    width: 100%; 
+    padding: 10px; 
+    box-sizing: border-box; 
+    border: 1px solid #ccc; 
+    border-radius: 4px;
+    font-family: inherit;
+}
+button { 
+    width: 100%;
+    padding: 12px; 
+    background-color: #007bff; 
+    color: white; 
+    border: none; 
+    border-radius: 4px;
+    cursor: pointer; 
+    font-size: 16px;
+    font-weight: bold;
+}
+button:hover { background-color: #0056b3; }
+#status, #uploadStatus, #settingStatus { margin-top: 15px; font-weight: bold; text-align: center; }
+
+/* Tambahan CSS untuk Tabel Riwayat */
+table { width: 100%; border-collapse: collapse; margin-top: 15px; background: white; }
+table, th, td { border: 1px solid #ccc; }
+th, td { padding: 10px; text-align: left; }
+th { background-color: #007bff; color: white; }
+
+/* Toast Notifications */
+#toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+.toast { background-color: #333; color: #fff; padding: 12px 20px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); font-size: 14px; opacity: 0; transition: opacity 0.3s, transform 0.3s; transform: translateY(20px); text-align: center; }
+.toast.show { opacity: 1; transform: translateY(0); }
+.toast.error { background-color: #dc3545; }
+.toast.success { background-color: #28a745; }
+.toast.warning { background-color: #ffc107; color: #333; font-weight: bold; }
+
+.sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 230px;
+    height: 100%;
+    background: #ffffff;
+    padding: 20px;
+    box-sizing: border-box;
+    box-shadow: 2px 0 12px rgba(0, 0, 0, 0.08);
+    z-index: 106;
+}
+.sidebar h2 {
+    margin-top: 0;
+    margin-bottom: 20px;
+    font-size: 20px;
+    color: #333;
+}
+.sidebar .nav-link {
+    display: block;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+    color: #333;
+    text-decoration: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.sidebar .nav-link:hover {
+    background-color: #e9f4ff;
+}
+.sidebar .nav-link.active {
+    background-color: #007bff;
+    color: #ffffff;
+}
+.sidebar-bottom {
+    margin-top: 12px;
+}
+.btn-kasir {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    background-color: transparent;
+    color: #28a745;
+    border: none;
+    border-radius: 8px;
+    text-align: left;
+    text-decoration: none;
+    font-weight: 700;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+.btn-kasir:hover { background-color: rgba(40, 167, 69, 0.08); color: #1e7e34; }
+.main-content { margin-left: 270px; padding: 20px 30px 40px; }
+.sidebar-toggle {
+    display: none;
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 110;
+    width: auto;
+    padding: 10px 14px;
+    background-color: #007bff;
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 15px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+.sidebar-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.32); opacity: 0; transition: opacity 0.2s ease; z-index: 105;
+}
+body.sidebar-open .sidebar-overlay { display: block; opacity: 1; }
+body.sidebar-open .sidebar { transform: translateX(0); }
+.section-container { display: none; }
+.section-container.active { display: block; }
+
+@media (max-width: 768px) {
+    .sidebar { width: 280px; transform: translateX(-100%); transition: transform 0.25s ease; height: 100%; }
+    .sidebar-toggle { display: inline-flex; align-items: center; justify-content: center; }
+    .main-content { margin-left: 0; padding: 22px 16px 40px; }
+    .sidebar-bottom { margin-top: 18px; }
+    .btn-kasir { padding-left: 0; }
+}
