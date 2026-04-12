@@ -152,6 +152,20 @@
         // Inisialisasi Firebase & Firestore
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+
+        // --- FITUR DARK MODE (SINKRONISASI DARI ADMIN) ---
+        if (localStorage.getItem('darkMode') === 'enabled') {
+            document.body.classList.add('dark-mode');
+        }
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'darkMode') {
+                if (event.newValue === 'enabled') {
+                    document.body.classList.add('dark-mode');
+                } else {
+                    document.body.classList.remove('dark-mode');
+                }
+            }
+        });
         
         // Fungsi Toast Notification
         window.showToast = function(message, type = 'warning') {

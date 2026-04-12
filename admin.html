@@ -251,6 +251,19 @@
             document.body.classList.add('dark-mode');
             if (document.getElementById('darkModeIconAdmin')) document.getElementById('darkModeIconAdmin').innerText = '☀️';
         }
+        
+        // Sinkronisasi otomatis antar tab
+        window.addEventListener('storage', (event) => {
+            if (event.key === 'darkMode') {
+                if (event.newValue === 'enabled') {
+                    document.body.classList.add('dark-mode');
+                    if (document.getElementById('darkModeIconAdmin')) document.getElementById('darkModeIconAdmin').innerText = '☀️';
+                } else {
+                    document.body.classList.remove('dark-mode');
+                    if (document.getElementById('darkModeIconAdmin')) document.getElementById('darkModeIconAdmin').innerText = '🌙';
+                }
+            }
+        });
 
         // Fungsi Toast Notification
         window.showToast = function(message, type = 'warning') {
