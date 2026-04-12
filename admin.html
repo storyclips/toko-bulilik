@@ -12,6 +12,7 @@
             document.getElementById(sectionId).classList.add('active');
             if(element) {
                 document.querySelectorAll('.sidebar .nav-link').forEach(el => el.classList.remove('active'));
+                document.querySelectorAll('.bottom-navbar .nav-item').forEach(el => el.classList.remove('active'));
                 element.classList.add('active');
             }
             if (window.innerWidth <= 768) {
@@ -205,6 +206,22 @@
 
     </div> <!-- Akhir dari main-content -->
 
+    <!-- Mobile Bottom Navigation (Tampil Hanya di HP) -->
+    <div class="bottom-navbar">
+        <a href="index.html" class="nav-item">
+            <i>🛒</i>
+            <span>Kasir</span>
+        </a>
+        <a href="#" class="nav-item" onclick="showSection('sectionTransaksi', this); return false;">
+            <i>📋</i>
+            <span>Riwayat</span>
+        </a>
+        <a href="#" class="nav-item" onclick="toggleDarkMode(); return false;">
+            <i id="darkModeIconAdmin">🌙</i>
+            <span>Dark Mode</span>
+        </a>
+    </div>
+
     <!-- Menggunakan Firebase SDK v10 (Modular) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
@@ -222,6 +239,18 @@
         // Inisialisasi Firebase & Firestore
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+
+        // --- FITUR DARK MODE ---
+        window.toggleDarkMode = function() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('darkMode', isDark ? 'enabled' : 'disabled');
+            if (document.getElementById('darkModeIconAdmin')) document.getElementById('darkModeIconAdmin').innerText = isDark ? '☀️' : '🌙';
+        };
+        if (localStorage.getItem('darkMode') === 'enabled') {
+            document.body.classList.add('dark-mode');
+            if (document.getElementById('darkModeIconAdmin')) document.getElementById('darkModeIconAdmin').innerText = '☀️';
+        }
 
         // Fungsi Toast Notification
         window.showToast = function(message, type = 'warning') {

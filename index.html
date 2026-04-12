@@ -19,7 +19,6 @@
     <!-- Top Navigation Bar -->
     <div class="top-navbar">
         <div class="brand">🛒 Kasir Toko Bu Lilik</div>
-        <a href="admin.html" class="admin-link">⚙️ Ke Halaman Admin</a>
     </div>
 
     <!-- Area Kasir & Pencarian Barang -->
@@ -121,18 +120,18 @@
 
     <!-- Mobile Bottom Navigation (Tampil Hanya di HP) -->
     <div class="bottom-navbar">
-        <a href="#" class="nav-item active" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">
-            <i>📦</i>
+        <a href="index.html" class="nav-item active">
+            <i>🛒</i>
             <span>Kasir</span>
         </a>
         <a href="#areaKeranjang" class="nav-item" id="btnScrollToCartBottom">
-            <i>🛒</i>
+            <i>🛍️</i>
             <span>Keranjang</span>
             <span class="badge cart-badge">0</span>
         </a>
         <a href="admin.html" class="nav-item">
             <i>⚙️</i>
-            <span>Admin</span>
+            <span>Setting</span>
         </a>
     </div>
 
@@ -153,7 +152,7 @@
         // Inisialisasi Firebase & Firestore
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
-
+        
         // Fungsi Toast Notification
         window.showToast = function(message, type = 'warning') {
             let container = document.getElementById('toast-container');

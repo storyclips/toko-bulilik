@@ -1,3 +1,9 @@
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+*, *::before, *::after { box-sizing: border-box; }
+
 body { 
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
     padding: 20px; 
@@ -16,7 +22,6 @@ label { display: block; margin-bottom: 5px; font-weight: bold; color: #333;}
 input { 
     width: 100%; 
     padding: 10px; 
-    box-sizing: border-box; 
     border: 1px solid #ccc; 
     border-radius: 4px;
 }
@@ -56,7 +61,8 @@ button:hover { background-color: #0056b3; }
 @media (max-width: 768px) {
     /* Penyesuaian margin top navbar untuk mobile */
     .top-navbar { margin: -12px -12px 16px -12px; padding: 12px 16px; }
-    .top-navbar a.admin-link { display: none; } /* Sembunyikan link admin di atas pada versi mobile */
+    .top-navbar a.admin-link { display: inline-block; padding: 6px 10px; font-size: 12px; }
+    .top-navbar .brand { font-size: 15px; }
     
     .bottom-navbar {
         display: flex; /* Tampilkan di mobile */
@@ -67,6 +73,7 @@ button:hover { background-color: #0056b3; }
         background: #ffffff;
         box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
         z-index: 1005;
+        justify-content: space-around;
     }
     .bottom-navbar .nav-item {
         flex: 1; padding: 10px 5px; text-align: center; background: none; border: none; font-size: 12px; font-weight: bold; color: #555; text-decoration: none; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; position: relative;
@@ -220,3 +227,20 @@ th { background-color: #007bff; color: white; }
 
 /* Print Struk Thermal */
 @media print { body > * { display: none !important; } #areaStruk { display: block !important; width: 58mm; margin: 0; padding: 0; font-family: 'Courier New', Courier, monospace; font-size: 12px; color: black; } @page { margin: 0; } }
+
+/* Dark Mode Styles */
+body.dark-mode { background-color: #121212; color: #e0e0e0; }
+body.dark-mode .container, body.dark-mode .top-navbar, body.dark-mode .bottom-navbar, body.dark-mode .panel-kiri, body.dark-mode .panel-kanan, body.dark-mode .table-responsive tr.product-item, body.dark-mode .tabel-keranjang tr.cart-item { background-color: #1e1e1e; color: #e0e0e0; border-color: #333; }
+body.dark-mode .top-navbar .brand { color: #e0e0e0; }
+body.dark-mode input, body.dark-mode select { background-color: #2c2c2c; color: #e0e0e0; border-color: #444; }
+body.dark-mode table, body.dark-mode th, body.dark-mode td { border-color: #444; }
+body.dark-mode th { background-color: #0d47a1; }
+body.dark-mode .bottom-navbar .nav-item { color: #aaa; }
+body.dark-mode .bottom-navbar .nav-item.active { color: #4da3ff; }
+body.dark-mode label { color: #ccc; }
+body.dark-mode .tab-btn { background-color: #1e1e1e; color: #4da3ff; border-color: #4da3ff; }
+body.dark-mode .tab-btn.active { background-color: #4da3ff; color: #fff; }
+body.dark-mode .table-responsive tr.product-item td:nth-child(1) { border-bottom-color: #444; }
+body.dark-mode .table-responsive tr.product-item td:nth-child(4) { border-top-color: #444; }
+body.dark-mode .tabel-keranjang tr.cart-item td:nth-child(1) { border-bottom-color: #444; }
+body.dark-mode .tabel-keranjang td[colspan="3"], body.dark-mode .table-responsive td[colspan="4"] { border-color: #444 !important; }
