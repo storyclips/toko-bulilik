@@ -56,16 +56,101 @@
         .toast.error { background-color: #dc3545; }
         .toast.success { background-color: #28a745; }
         .toast.warning { background-color: #ffc107; color: #333; font-weight: bold; }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 230px;
+            height: 100%;
+            background: #ffffff;
+            padding: 20px;
+            box-sizing: border-box;
+            box-shadow: 2px 0 12px rgba(0, 0, 0, 0.08);
+        }
+        .sidebar h2 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 20px;
+            color: #333;
+        }
+        .sidebar .nav-link {
+            display: block;
+            padding: 10px 14px;
+            margin-bottom: 10px;
+            color: #333;
+            text-decoration: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .sidebar .nav-link:hover {
+            background-color: #e9f4ff;
+        }
+        .sidebar .nav-link.active {
+            background-color: #007bff;
+            color: #ffffff;
+        }
+        .sidebar-bottom {
+            margin-top: 12px;
+        }
+        .btn-kasir {
+            display: block;
+            width: 100%;
+            padding: 10px 14px;
+            background-color: transparent;
+            color: #28a745;
+            border: none;
+            border-radius: 8px;
+            text-align: left;
+            text-decoration: none;
+            font-weight: 700;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .btn-kasir:hover {
+            background-color: rgba(40, 167, 69, 0.08);
+            color: #1e7e34;
+        }
+        .main-content {
+            margin-left: 270px;
+            padding: 20px 30px 40px;
+        }
+        .section-container {
+            display: none;
+        }
+        .section-container.active {
+            display: block;
+        }
     </style>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script>
+        window.showSection = function(sectionId, element) {
+            document.querySelectorAll('.section-container').forEach(el => el.classList.remove('active'));
+            document.getElementById(sectionId).classList.add('active');
+            if(element) {
+                document.querySelectorAll('.sidebar .nav-link').forEach(el => el.classList.remove('active'));
+                element.classList.add('active');
+            }
+        };
+    </script>
 </head>
 <body>
-    <div style="text-align: right; padding: 10px; max-width: 500px; margin: auto;">
-        <a href="index.html" style="text-decoration: none; color: #007bff; font-weight: bold;">⬅️ Kembali ke Pencarian Barang</a>
+    <div class="sidebar">
+        <h2>Admin Panel</h2>
+        <a id="navBarang" class="nav-link active" onclick="showSection('sectionBarang', this)">📦 Input Barang</a>
+        <a id="navTransaksi" class="nav-link" onclick="showSection('sectionTransaksi', this)">📋 Riwayat Transaksi</a>
+        <a id="navSetting" class="nav-link" onclick="showSection('sectionSetting', this)">⚙️ Setting Toko</a>
+        <a id="navBackup" class="nav-link" onclick="showSection('sectionBackup', this)">💾 Backup Data</a>
+        <div class="sidebar-bottom">
+            <a href="index.html" class="btn-kasir">⬅️ Ke Kasir</a>
+        </div>
     </div>
 
+    <div class="main-content">
+
     <!-- Area Setting Toko -->
-    <div class="container">
+    <div id="sectionSetting" class="section-container">
+        <div class="container">
         <h2>Setting Toko</h2>
         <form id="formSetting">
             <div class="form-group">
@@ -97,13 +182,12 @@
         </form>
         <p id="settingStatus"></p>
     </div>
+    </div>
 
     <!-- Area Input Barang Manual -->
-    <div class="container">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-            <h2 id="formTitle" style="margin: 0;">Input Harga Barang</h2>
-            <a href="index.html" style="text-decoration: none; background-color: #6c757d; color: white; padding: 6px 12px; border-radius: 4px; font-size: 13px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">⬅️ Kembali</a>
-        </div>
+    <div id="sectionBarang" class="section-container active">
+        <div class="container">
+            <h2 id="formTitle" style="margin-top: 0; margin-bottom: 15px;">Input Harga Barang</h2>
         <form id="formBarang">
             <input type="hidden" id="docId">
             <div class="form-group">
@@ -170,9 +254,11 @@
         </form>
         <p id="status"></p>
     </div>
+    </div>
 
     <!-- Area Riwayat Transaksi -->
-    <div class="container" style="max-width: 800px;">
+    <div id="sectionTransaksi" class="section-container">
+        <div class="container" style="max-width: 800px;">
         <h2>Riwayat Laporan Transaksi</h2>
         <div style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
             <select id="filterBulan" style="padding: 8px; flex: 1; min-width: 150px; border-radius: 4px; border: 1px solid #ccc;">
@@ -201,9 +287,11 @@
             </table>
         </div>
     </div>
+    </div>
 
     <!-- Area Upload / Export Data JSON -->
-    <div class="container" style="margin-bottom: 40px;">
+    <div id="sectionBackup" class="section-container">
+        <div class="container" style="margin-bottom: 40px;">
         <h2>Upload & Export Data JSON</h2>
         <p style="font-size: 14px; color: #555;">Gunakan fitur ini untuk backup data atau memasukkan banyak data sekaligus.</p>
         <div style="display: flex; gap: 10px; margin-bottom: 15px;">
@@ -217,6 +305,9 @@
         <button id="btnUploadJson" type="button" style="background-color: #28a745;">⬆️ Upload ke Database</button>
         <p id="uploadStatus"></p>
     </div>
+    </div>
+
+    </div> <!-- Akhir dari main-content -->
 
     <!-- Menggunakan Firebase SDK v10 (Modular) -->
     <script type="module">
@@ -410,6 +501,9 @@
             document.getElementById('btnHapus').style.display = 'block';
             document.getElementById('btnBatal').style.display = 'block';
             window.scrollTo({ top: document.getElementById('formBarang').offsetTop - 50, behavior: 'smooth' });
+            
+            // Memastikan tab menu "Input Barang" terbuka secara otomatis saat fitur Edit diaktifkan 
+            showSection('sectionBarang', document.getElementById('navBarang'));
         }
 
         function resetForm() {
