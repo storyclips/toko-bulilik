@@ -74,6 +74,7 @@
             padding: 20px;
             box-sizing: border-box;
             box-shadow: 2px 0 12px rgba(0, 0, 0, 0.08);
+            z-index: 106;
         }
         .sidebar h2 {
             margin-top: 0;
@@ -122,11 +123,67 @@
             margin-left: 270px;
             padding: 20px 30px 40px;
         }
+        .sidebar-toggle {
+            display: none;
+            position: fixed;
+            top: 14px;
+            left: 14px;
+            z-index: 110;
+            width: auto;
+            padding: 10px 14px;
+            background-color: #007bff;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+        }
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.32);
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            z-index: 105;
+        }
+        body.sidebar-open .sidebar-overlay {
+            display: block;
+            opacity: 1;
+        }
+        body.sidebar-open .sidebar {
+            transform: translateX(0);
+        }
         .section-container {
             display: none;
         }
         .section-container.active {
             display: block;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 280px;
+                transform: translateX(-100%);
+                transition: transform 0.25s ease;
+                height: 100%;
+            }
+            .sidebar-toggle {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .main-content {
+                margin-left: 0;
+                padding: 22px 16px 40px;
+            }
+            .sidebar-bottom {
+                margin-top: 18px;
+            }
+            .btn-kasir {
+                padding-left: 0;
+            }
         }
     </style>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
@@ -138,10 +195,23 @@
                 document.querySelectorAll('.sidebar .nav-link').forEach(el => el.classList.remove('active'));
                 element.classList.add('active');
             }
+            if (window.innerWidth <= 768) {
+                document.body.classList.remove('sidebar-open');
+            }
+        };
+
+        window.toggleSidebar = function(open) {
+            if (open === false) {
+                document.body.classList.remove('sidebar-open');
+            } else {
+                document.body.classList.toggle('sidebar-open');
+            }
         };
     </script>
 </head>
 <body>
+    <button class="sidebar-toggle" onclick="toggleSidebar()">☰ Menu</button>
+    <div class="sidebar-overlay" onclick="toggleSidebar(false)"></div>
     <div class="sidebar">
         <h2>Admin Panel</h2>
         <a id="navBarang" class="nav-link active" onclick="showSection('sectionBarang', this)">📦 Input Barang</a>

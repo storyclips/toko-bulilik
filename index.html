@@ -86,9 +86,22 @@
         .mobile-only { display: none; }
         .table-responsive { width: 100%; overflow-x: auto; }
         @media (max-width: 768px) {
+            body { padding: 12px; }
+            .container { padding: 18px 16px; }
+            .kasir-container { flex-direction: column; gap: 16px; }
+            .panel-kiri, .panel-kanan { min-width: auto; width: 100%; padding: 18px; }
+            .panel-kanan { align-self: stretch; }
+            .tab-container { flex-direction: column; }
+            .tab-btn { width: 100%; }
             .mobile-only { display: inline-block; }
-            table th, table td { padding: 6px !important; font-size: 13px; }
+            .table-responsive { overflow-x: auto; }
+            .table-responsive table { min-width: 620px; }
+            table th, table td { padding: 8px !important; font-size: 12px; }
             .btn-beli { padding: 4px 6px; font-size: 11px; margin: 2px 0; display: inline-block; }
+            .panel-kiri h2, .panel-kanan h2 { font-size: 18px; }
+            .panel-kanan input[type=number] { width: 100%; }
+            #btnPrint, #btnKosongkan { width: 100%; padding: 12px; font-size: 15px; }
+            .btn-beli-grosir { white-space: normal; }
         }
         #btnBackToTop {
             position: fixed;
