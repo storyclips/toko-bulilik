@@ -48,6 +48,14 @@
         table, th, td { border: 1px solid #ccc; }
         th, td { padding: 10px; text-align: left; }
         th { background-color: #007bff; color: white; }
+
+        /* Toast Notifications */
+        #toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast { background-color: #333; color: #fff; padding: 12px 20px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); font-size: 14px; opacity: 0; transition: opacity 0.3s, transform 0.3s; transform: translateY(20px); text-align: center; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.error { background-color: #dc3545; }
+        .toast.success { background-color: #28a745; }
+        .toast.warning { background-color: #ffc107; color: #333; font-weight: bold; }
     </style>
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 </head>
@@ -114,6 +122,24 @@
             <div class="form-group">
                 <label for="hargaJualGrosir">Harga Jual Grosir (Rp):</label>
                 <input type="text" id="hargaJualGrosir" placeholder="Contoh: 17.000" required>
+            </div>
+            <div class="form-group" style="margin-top: 20px;">
+                <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" id="gunakanManajemenHarga" style="width: 20px; height: 20px; cursor: pointer;"> 
+                    <span>Aktifkan Manajemen Harga <small style="display:block; color:#666; font-weight:normal;">(Otomatis hitung harga jual dari persentase harga beli)</small></span>
+                </label>
+            </div>
+            <div class="form-group" id="manajemenHargaGroup" style="display: none; background-color: #f8f9fa; padding: 10px; border: 1px dashed #ccc; border-radius: 4px; margin-bottom: 15px;">
+                <div style="display: flex; gap: 10px;">
+                    <div style="flex: 1;">
+                        <label for="persentaseEcer" style="color: #007bff;">Persentase Ecer (%):</label>
+                        <input type="number" id="persentaseEcer" placeholder="Contoh: 20" min="0" step="any">
+                    </div>
+                    <div style="flex: 1;">
+                        <label for="persentaseGrosir" style="color: #007bff;">Persentase Grosir (%):</label>
+                        <input type="number" id="persentaseGrosir" placeholder="Contoh: 10" min="0" step="any">
+                    </div>
+                </div>
             </div>
             <div class="form-group" style="margin-top: 20px;">
                 <label style="cursor: pointer; display: flex; align-items: center; gap: 8px;">
@@ -206,6 +232,25 @@
         // Inisialisasi Firebase & Firestore
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+
+        // Fungsi Toast Notification
+        window.showToast = function(message, type = 'warning') {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                document.body.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
 
         // Memuat setting toko
         async function loadSettings() {
@@ -300,6 +345,38 @@
             document.getElementById('stokGroup').style.display = this.checked ? 'block' : 'none';
         });
 
+        // Fitur Manajemen Harga (Persentase)
+        document.getElementById('gunakanManajemenHarga').addEventListener('change', function() {
+            const isChecked = this.checked;
+            document.getElementById('manajemenHargaGroup').style.display = isChecked ? 'block' : 'none';
+            document.getElementById('hargaJualEcer').readOnly = isChecked;
+            document.getElementById('hargaJualGrosir').readOnly = isChecked;
+            document.getElementById('hargaJualEcer').style.backgroundColor = isChecked ? '#e9ecef' : '';
+            document.getElementById('hargaJualGrosir').style.backgroundColor = isChecked ? '#e9ecef' : '';
+            
+            if (isChecked) hitungManajemenHarga();
+        });
+
+        function hitungManajemenHarga() {
+            if (!document.getElementById('gunakanManajemenHarga').checked) return;
+            
+            const hargaBeli = cleanRupiah(document.getElementById('hargaBeli').value);
+            const persenEcer = parseFloat(document.getElementById('persentaseEcer').value) || 0;
+            const persenGrosir = parseFloat(document.getElementById('persentaseGrosir').value) || 0;
+
+            if (hargaBeli > 0) {
+                const hargaEcer = hargaBeli + (hargaBeli * persenEcer / 100);
+                document.getElementById('hargaJualEcer').value = formatRupiah(Math.round(hargaEcer).toString());
+                
+                const hargaGrosir = hargaBeli + (hargaBeli * persenGrosir / 100);
+                document.getElementById('hargaJualGrosir').value = formatRupiah(Math.round(hargaGrosir).toString());
+            }
+        }
+
+        document.getElementById('hargaBeli').addEventListener('input', hitungManajemenHarga);
+        document.getElementById('persentaseEcer').addEventListener('input', hitungManajemenHarga);
+        document.getElementById('persentaseGrosir').addEventListener('input', hitungManajemenHarga);
+
         // Fungsi-fungsi Form Edit
         function populateForm(item, id) {
             document.getElementById('docId').value = id;
@@ -314,6 +391,16 @@
             document.getElementById('stokGroup').style.display = useStok ? 'block' : 'none';
             document.getElementById('stokBarang').value = item.stok || '';
 
+            const useManajemenHarga = item.gunakan_manajemen_harga || false;
+            document.getElementById('gunakanManajemenHarga').checked = useManajemenHarga;
+            document.getElementById('manajemenHargaGroup').style.display = useManajemenHarga ? 'block' : 'none';
+            document.getElementById('persentaseEcer').value = item.persentase_ecer || '';
+            document.getElementById('persentaseGrosir').value = item.persentase_grosir || '';
+            document.getElementById('hargaJualEcer').readOnly = useManajemenHarga;
+            document.getElementById('hargaJualGrosir').readOnly = useManajemenHarga;
+            document.getElementById('hargaJualEcer').style.backgroundColor = useManajemenHarga ? '#e9ecef' : '';
+            document.getElementById('hargaJualGrosir').style.backgroundColor = useManajemenHarga ? '#e9ecef' : '';
+
             document.getElementById('formTitle').textContent = "Edit Harga Barang";
             document.getElementById('btnSimpan').style.display = 'none';
             document.getElementById('btnUpdate').style.display = 'block';
@@ -327,6 +414,12 @@
             document.getElementById('docId').value = '';
             document.getElementById('gunakanStok').checked = false;
             document.getElementById('stokGroup').style.display = 'none';
+            document.getElementById('gunakanManajemenHarga').checked = false;
+            document.getElementById('manajemenHargaGroup').style.display = 'none';
+            document.getElementById('hargaJualEcer').readOnly = false;
+            document.getElementById('hargaJualGrosir').readOnly = false;
+            document.getElementById('hargaJualEcer').style.backgroundColor = '';
+            document.getElementById('hargaJualGrosir').style.backgroundColor = '';
             document.getElementById('formTitle').textContent = "Input Harga Barang";
             document.getElementById('btnSimpan').style.display = 'block';
             document.getElementById('btnUpdate').style.display = 'none';
@@ -363,6 +456,9 @@
             const hargaJualGrosir = cleanRupiah(document.getElementById('hargaJualGrosir').value);
             const gunakanStok = document.getElementById('gunakanStok').checked;
             const stokBarang = gunakanStok ? parseInt(document.getElementById('stokBarang').value || 0) : 0;
+            const gunakanManajemenHarga = document.getElementById('gunakanManajemenHarga').checked;
+            const persentaseEcer = gunakanManajemenHarga ? parseFloat(document.getElementById('persentaseEcer').value || 0) : 0;
+            const persentaseGrosir = gunakanManajemenHarga ? parseFloat(document.getElementById('persentaseGrosir').value || 0) : 0;
             const statusText = document.getElementById('status');
 
             statusText.textContent = "Menyimpan data...";
@@ -377,6 +473,9 @@
                     status: document.getElementById('statusDaftar').value,
                     gunakan_stok: gunakanStok,
                     stok: stokBarang,
+                    gunakan_manajemen_harga: gunakanManajemenHarga,
+                    persentase_ecer: persentaseEcer,
+                    persentase_grosir: persentaseGrosir,
                     waktu_input: new Date()
                 });
                 
@@ -409,6 +508,9 @@
                     status: document.getElementById('statusDaftar').value,
                     gunakan_stok: document.getElementById('gunakanStok').checked,
                     stok: document.getElementById('gunakanStok').checked ? parseInt(document.getElementById('stokBarang').value || 0) : 0,
+                    gunakan_manajemen_harga: document.getElementById('gunakanManajemenHarga').checked,
+                    persentase_ecer: document.getElementById('gunakanManajemenHarga').checked ? parseFloat(document.getElementById('persentaseEcer').value || 0) : 0,
+                    persentase_grosir: document.getElementById('gunakanManajemenHarga').checked ? parseFloat(document.getElementById('persentaseGrosir').value || 0) : 0,
                     waktu_update: new Date()
                 });
                 statusText.textContent = "Berhasil diupdate!";
@@ -471,6 +573,9 @@
                             harga_jual_ecer: item.harga_jual_ecer || item.harga_jual || 0, // Fallback untuk data backup lawas
                             harga_jual_grosir: item.harga_jual_grosir || 0,
                             status: "aktif",
+                            gunakan_manajemen_harga: item.gunakan_manajemen_harga || false,
+                            persentase_ecer: item.persentase_ecer || 0,
+                            persentase_grosir: item.persentase_grosir || 0,
                             waktu_input: new Date()
                         });
                         berhasil++;
@@ -508,7 +613,10 @@
                         harga_jual_grosir: data.harga_jual_grosir || 0,
                         status: data.status || "aktif",
                         gunakan_stok: data.gunakan_stok || false,
-                        stok: data.stok || 0
+                        stok: data.stok || 0,
+                        gunakan_manajemen_harga: data.gunakan_manajemen_harga || false,
+                        persentase_ecer: data.persentase_ecer || 0,
+                        persentase_grosir: data.persentase_grosir || 0
                     });
                 });
 
@@ -642,12 +750,12 @@
                 await deleteDoc(doc(db, "transaksi", id));
                 loadTransaksi();
             } catch(e) {
-                alert("Gagal menghapus: " + e.message);
+                showToast("Gagal menghapus: " + e.message, "error");
             }
         };
 
         document.getElementById('btnExportCSV').addEventListener('click', () => {
-            if (currentTransactions.length === 0) return alert("Tidak ada data untuk diexport!");
+            if (currentTransactions.length === 0) return showToast("Tidak ada data untuk diexport!", "warning");
             // Gunakan Titik Koma (;) agar rapi saat dibuka di MS Excel Indonesia
             let csvContent = "Tanggal;Total Pendapatan;Total Modal;Laba Bersih;Tunai;Kembalian;Detail Item\n";
             currentTransactions.forEach(t => {
@@ -669,12 +777,12 @@
         });
 
         document.getElementById('btnBulkDelete').addEventListener('click', async () => {
-            if (currentTransactions.length === 0) return alert("Tidak ada data untuk dihapus!");
+            if (currentTransactions.length === 0) return showToast("Tidak ada data untuk dihapus!", "warning");
             if(!confirm(`PERINGATAN!\nYAKIN INGIN MENGHAPUS SEMUA ${currentTransactions.length} TRANSAKSI PADA PERIODE INI SECARA PERMANEN?\n\nTindakan ini tidak bisa dibatalkan!`)) return;
             
             document.getElementById('btnBulkDelete').innerText = "Menghapus...";
             for (const t of currentTransactions) { await deleteDoc(doc(db, "transaksi", t.id)); }
-            alert("Penghapusan masal selesai.");
+            showToast("Penghapusan masal selesai.", "success");
             document.getElementById('btnBulkDelete').innerText = "Hapus Masal";
             loadTransaksi();
         });

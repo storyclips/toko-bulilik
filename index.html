@@ -77,7 +77,9 @@
         .btn-beli-grosir { background-color: #17a2b8; }
         .tabel-keranjang { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
         .tabel-keranjang th, .tabel-keranjang td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 13px; }
-        .qty-btn { width: 22px; height: 22px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; }
+        .qty-btn { width: 20px; height: 20px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 12px; padding: 0; line-height: 1; vertical-align: middle; }
+        .qty-input { width: 35px; text-align: center; border: 1px solid #ccc; border-radius: 4px; padding: 2px; font-weight: bold; font-size: 13px; -moz-appearance: textfield; vertical-align: middle; margin: 0 2px; }
+        .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
         /* Tampilan Mobile & Scroll to Top */
         .mobile-only { display: none; }
@@ -123,6 +125,14 @@
             height: 28px;
             stroke-width: 2.5;
         }
+
+        /* Toast Notifications */
+        #toast-container { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; width: max-content; max-width: 90vw; }
+        .toast { background-color: #333; color: #fff; padding: 12px 20px; border-radius: 4px; box-shadow: 0 4px 6px rgba(0,0,0,0.2); font-size: 14px; opacity: 0; transition: opacity 0.3s, transform 0.3s; transform: translateY(20px); text-align: center; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.error { background-color: #dc3545; }
+        .toast.success { background-color: #28a745; }
+        .toast.warning { background-color: #ffc107; color: #333; font-weight: bold; }
 
         /* Print Struk Thermal */
         @media print {
@@ -263,6 +273,25 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
 
+        // Fungsi Toast Notification
+        window.showToast = function(message, type = 'warning') {
+            let container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'toast-container';
+                document.body.appendChild(container);
+            }
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerText = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+
         // Memuat setting toko untuk struk kasir
         async function loadSettings() {
             try {
@@ -331,7 +360,7 @@
 
         // --- FITUR KERANJANG DAN KASIR ---
         const formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' });
-        let keranjang = [];
+        let keranjang = JSON.parse(localStorage.getItem('keranjang_toko_bulilik')) || [];
         let totalBelanjaNominal = 0;
 
         // Fungsi agar bisa dipanggil lewat onclick HTML
@@ -344,7 +373,7 @@
             // Pengecekan stok
             if (product && product.gunakan_stok) {
                 if (newQty > (product.stok || 0)) {
-                    alert(`Maaf, sisa stok untuk ${nama} hanya ${product.stok || 0}.`);
+                    showToast(`Maaf, sisa stok untuk ${nama} hanya ${product.stok || 0}.`, "warning");
                     return;
                 }
             }
@@ -364,7 +393,7 @@
                 const product = allProducts.find(p => p.id === cartItem.id);
                 if (product && product.gunakan_stok) {
                     if ((cartItem.qty + delta) > (product.stok || 0)) {
-                        alert(`Maaf, sisa stok untuk ${cartItem.nama} hanya ${product.stok || 0}.`);
+                        showToast(`Maaf, sisa stok untuk ${cartItem.nama} hanya ${product.stok || 0}.`, "warning");
                         return;
                     }
                 }
@@ -377,6 +406,28 @@
             renderKeranjang();
         };
 
+        window.setQty = function(index, value) {
+            const newQty = parseInt(value, 10);
+            if (isNaN(newQty) || newQty <= 0) {
+                keranjang.splice(index, 1); // Hapus jika diisi 0 atau teks tidak valid
+            } else {
+                const cartItem = keranjang[index];
+                const product = allProducts.find(p => p.id === cartItem.id);
+                
+                if (product && product.gunakan_stok) {
+                    if (newQty > (product.stok || 0)) {
+                        showToast(`Maaf, sisa stok untuk ${cartItem.nama} hanya ${product.stok || 0}.`, "warning");
+                        cartItem.qty = product.stok || 0;
+                    } else {
+                        cartItem.qty = newQty;
+                    }
+                } else {
+                    cartItem.qty = newQty;
+                }
+            }
+            renderKeranjang();
+        };
+
         function updateCartBadge() {
             const totalQty = keranjang.reduce((sum, item) => sum + item.qty, 0);
             const badge = document.getElementById('cartBadge');
@@ -384,6 +435,9 @@
         }
 
         function renderKeranjang() {
+            // Simpan status keranjang saat ini ke LocalStorage setiap kali ada perubahan
+            localStorage.setItem('keranjang_toko_bulilik', JSON.stringify(keranjang));
+
             const tbody = document.getElementById('keranjangBody');
             tbody.innerHTML = '';
             let total = 0;
@@ -406,9 +460,9 @@
                         <div style="font-weight: bold;">${item.nama}</div>
                         <div style="font-size: 11px; color: #555;">${formatter.format(item.harga)}</div>
                     </td>
-                    <td style="text-align: center; min-width: 65px;">
+                    <td style="text-align: center; min-width: 85px; white-space: nowrap;">
                         <button class="qty-btn" onclick="ubahQty(${index}, -1)">-</button>
-                        <span style="margin: 0 3px; font-weight: bold;">${item.qty}</span>
+                        <input type="number" class="qty-input" value="${item.qty}" min="1" onchange="setQty(${index}, this.value)">
                         <button class="qty-btn" onclick="ubahQty(${index}, 1)">+</button>
                     </td>
                     <td style="text-align: right; font-weight: bold;">${formatter.format(subtotal)}</td>
@@ -438,24 +492,30 @@
 
         document.getElementById('uangDibayar').addEventListener('input', hitungKembalian);
 
+        // Tampilkan keranjang yang tersimpan dari LocalStorage saat pertama kali halaman dimuat
+        renderKeranjang();
+
         document.getElementById('btnKosongkan').addEventListener('click', () => {
-            if (keranjang.length > 0 && confirm("Kosongkan keranjang belanja?")) {
+            if (keranjang.length === 0) {
+                showToast("Keranjang sudah kosong!", "warning");
+            } else {
                 keranjang = [];
                 document.getElementById('uangDibayar').value = '';
                 renderKeranjang();
+                showToast("Keranjang berhasil dikosongkan!", "success");
             }
         });
 
         document.getElementById('btnPrint').addEventListener('click', async () => {
             if (keranjang.length === 0) {
-                alert("Silakan masukkan barang terlebih dahulu!");
+                showToast("Silakan masukkan barang terlebih dahulu!", "warning");
                 return;
             }
             
             const dibayarInput = document.getElementById('uangDibayar').value;
             const dibayar = parseFloat(dibayarInput) || 0;
             if (dibayar < totalBelanjaNominal) {
-                alert("Nominal uang dibayar belum cukup!");
+                showToast("Nominal uang dibayar belum cukup!", "warning");
                 return;
             }
             
@@ -542,7 +602,7 @@
                 renderKeranjang();
             } catch (error) {
                 console.error("Gagal menyimpan transaksi:", error);
-                alert("Gagal menyimpan transaksi ke database!");
+                showToast("Gagal menyimpan transaksi ke database!", "error");
             } finally {
                 btnPrint.disabled = false;
                 btnPrint.innerText = "🖨️ Cetak Struk";
