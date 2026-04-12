@@ -272,7 +272,7 @@
     <!-- Menggunakan Firebase SDK v10 (Modular) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
-        import { getFirestore, collection, getDocs, doc, getDoc, addDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, doc, getDoc, addDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyCKquLuh0BHT84Wr5wOKr0vcNVNjiLr5Bg",
@@ -623,12 +623,14 @@
             }
         });
 
-        // Fungsi untuk mengambil semua data dari Firestore (hanya di awal)
-        async function loadData() {
+        // Fungsi untuk mengambil semua data dari Firestore (real-time)
+        function loadData() {
             const tbody = document.getElementById('daftarBarangBody');
             tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Memuat data...</td></tr>';
-            try {
-                const querySnapshot = await getDocs(collection(db, "daftar_barang"));
+
+            // Gunakan onSnapshot untuk real-time updates
+            onSnapshot(collection(db, "daftar_barang"), (querySnapshot) => {
+                const previousProducts = [...allProducts];
                 allProducts = [];
 
                 querySnapshot.forEach((doc) => {
@@ -636,15 +638,40 @@
                     data.id = doc.id;
                     allProducts.push(data);
                 });
-                
+
                 // Urutkan alfabet
                 allProducts.sort((a, b) => (a.nama_barang || "").localeCompare(b.nama_barang || ""));
-                
+
+                // Cek apakah ada perubahan harga pada produk di keranjang atau produk jadi nonaktif
+                let keranjangNeedsUpdate = false;
+                keranjang = keranjang.filter(item => {
+                    const product = allProducts.find(p => p.id === item.id);
+                    if (!product || product.status === 'nonaktif') {
+                        keranjangNeedsUpdate = true;
+                        return false; // Hapus dari keranjang
+                    }
+                    const oldProduct = previousProducts.find(p => p.id === item.id);
+                    if (oldProduct) {
+                        const oldHarga = item.isGrosir ? (oldProduct.harga_jual_grosir || oldProduct.harga_jual || 0) : (oldProduct.harga_jual_ecer || oldProduct.harga_jual || 0);
+                        const newHarga = item.isGrosir ? (product.harga_jual_grosir || product.harga_jual || 0) : (product.harga_jual_ecer || product.harga_jual || 0);
+                        if (oldHarga !== newHarga) {
+                            keranjangNeedsUpdate = true;
+                        }
+                    }
+                    return true;
+                });
+
                 applyFilterAndRender();
-            } catch (error) {
+
+                // Jika keranjang perlu update, render ulang
+                if (keranjangNeedsUpdate) {
+                    renderKeranjang();
+                    showToast("Keranjang telah diperbarui otomatis!", "warning");
+                }
+            }, (error) => {
                 console.error("Error loading documents: ", error);
                 tbody.innerHTML = `<tr><td colspan="4" style="text-align:center; color:red;">Gagal memuat data: ${error.message}</td></tr>`;
-            }
+            });
         }
 
         // Filter pencarian & status, kemudian memanggil render
