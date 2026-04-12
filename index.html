@@ -79,7 +79,7 @@
         .tabel-keranjang { width: 100%; border-collapse: collapse; margin-bottom: 15px; }
         .tabel-keranjang th, .tabel-keranjang td { padding: 8px; border-bottom: 1px solid #eee; text-align: left; font-size: 13px; }
         .qty-btn { width: 20px; height: 20px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 4px; font-weight: bold; font-size: 12px; padding: 0; line-height: 1; vertical-align: middle; }
-        .qty-input { width: 35px; text-align: center; border: 1px solid #ccc; border-radius: 4px; padding: 2px; font-weight: bold; font-size: 13px; -moz-appearance: textfield; vertical-align: middle; margin: 0 2px; }
+        .qty-input { width: 30px; text-align: center; border: 1px solid #ccc; border-radius: 4px; padding: 2px 0; font-weight: bold; font-size: 13px; -moz-appearance: textfield; vertical-align: middle; margin: 0 2px; }
         .qty-input::-webkit-outer-spin-button, .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
         /* Tampilan Mobile & Scroll to Top */
@@ -221,7 +221,7 @@
             </h3>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <span style="font-weight: bold; font-size: 16px;">Bayar:</span>
-                <input type="number" id="uangDibayar" placeholder="0" min="0" style="width: 140px; text-align: right; font-size: 16px; padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
+                <input type="text" id="uangDibayar" placeholder="0" style="width: 140px; text-align: right; font-size: 16px; padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
             </div>
             <div style="display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 16px; font-weight: bold;">
                 <span>Kembali:</span> 
@@ -374,13 +374,33 @@
 
         // --- FITUR KERANJANG DAN KASIR ---
         const formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' });
+
+        // --- FUNGSI FORMAT RUPIAH OTOMATIS ---
+        function formatRupiah(angka) {
+            let number_string = angka.toString().replace(/[^,\d]/g, '');
+            let split = number_string.split(',');
+            let sisa = split[0].length % 3;
+            let rupiah = split[0].substr(0, sisa);
+            let ribuan = split[0].substr(sisa).match(/\d{3}/gi);
+            if (ribuan) {
+                let separator = sisa ? '.' : '';
+                rupiah += separator + ribuan.join('.');
+            }
+            return split[1] != undefined ? rupiah + ',' + split[1] : rupiah;
+        }
+
+        function cleanRupiah(rupiahStr) {
+            if(!rupiahStr) return 0;
+            return parseFloat(rupiahStr.toString().replace(/\./g, '').replace(/,/g, '.')) || 0;
+        }
+
         let keranjang = JSON.parse(localStorage.getItem('keranjang_toko_bulilik')) || [];
         let totalBelanjaNominal = 0;
 
         // Fungsi agar bisa dipanggil lewat onclick HTML
-        window.tambahKeKeranjang = function(id, nama, harga) {
+        window.tambahKeKeranjang = function(id, nama, harga, isGrosir = false) {
             const product = allProducts.find(p => p.id === id);
-            const item = keranjang.find(i => i.id === id && i.harga === harga);
+            const item = keranjang.find(i => i.id === id && (i.isGrosir === isGrosir || (i.isGrosir === undefined && i.harga === harga)));
             const currentQty = item ? item.qty : 0;
             const newQty = currentQty + 1;
 
@@ -394,9 +414,10 @@
 
             if (item) {
                 item.qty++;
+                item.isGrosir = isGrosir;
             } else {
                 const hargaBeli = product ? (parseFloat(product.harga_beli) || 0) : 0;
-                keranjang.push({ id, nama, harga, harga_beli: hargaBeli, qty: 1 });
+                keranjang.push({ id, nama, harga, harga_beli: hargaBeli, qty: 1, isGrosir: isGrosir });
             }
             renderKeranjang();
         };
@@ -474,12 +495,12 @@
                         <div style="font-weight: bold;">${item.nama}</div>
                         <div style="font-size: 11px; color: #555;">${formatter.format(item.harga)}</div>
                     </td>
-                    <td style="text-align: center; min-width: 85px; white-space: nowrap;">
+                    <td style="text-align: center; white-space: nowrap; width: 1%; padding: 8px 4px;">
                         <button class="qty-btn" onclick="ubahQty(${index}, -1)">-</button>
                         <input type="number" class="qty-input" value="${item.qty}" min="1" onchange="setQty(${index}, this.value)">
                         <button class="qty-btn" onclick="ubahQty(${index}, 1)">+</button>
                     </td>
-                    <td style="text-align: right; font-weight: bold;">${formatter.format(subtotal)}</td>
+                    <td style="text-align: right; font-weight: bold; white-space: nowrap; width: 1%;">${formatter.format(subtotal)}</td>
                 `;
                 tbody.appendChild(tr);
             });
@@ -491,7 +512,7 @@
 
         function hitungKembalian() {
             const dibayarInput = document.getElementById('uangDibayar').value;
-            const dibayar = parseFloat(dibayarInput) || 0;
+            const dibayar = cleanRupiah(dibayarInput);
             const kembali = dibayar - totalBelanjaNominal;
             
             const kembalianEl = document.getElementById('uangKembalian');
@@ -504,7 +525,10 @@
             }
         }
 
-        document.getElementById('uangDibayar').addEventListener('input', hitungKembalian);
+        document.getElementById('uangDibayar').addEventListener('input', function(e) {
+            this.value = formatRupiah(this.value);
+            hitungKembalian();
+        });
 
         // Tampilkan keranjang yang tersimpan dari LocalStorage saat pertama kali halaman dimuat
         renderKeranjang();
@@ -527,7 +551,7 @@
             }
             
             const dibayarInput = document.getElementById('uangDibayar').value;
-            const dibayar = parseFloat(dibayarInput) || 0;
+            const dibayar = cleanRupiah(dibayarInput);
             if (dibayar < totalBelanjaNominal) {
                 showToast("Nominal uang dibayar belum cukup!", "warning");
                 return;
@@ -651,12 +675,34 @@
                         return false; // Hapus dari keranjang
                     }
                     const oldProduct = previousProducts.find(p => p.id === item.id);
-                    if (oldProduct) {
-                        const oldHarga = item.isGrosir ? (oldProduct.harga_jual_grosir || oldProduct.harga_jual || 0) : (oldProduct.harga_jual_ecer || oldProduct.harga_jual || 0);
-                        const newHarga = item.isGrosir ? (product.harga_jual_grosir || product.harga_jual || 0) : (product.harga_jual_ecer || product.harga_jual || 0);
-                        if (oldHarga !== newHarga) {
-                            keranjangNeedsUpdate = true;
+                    
+                    let isGrosirItem = item.isGrosir;
+                    if (isGrosirItem === undefined) {
+                        if (oldProduct) {
+                            isGrosirItem = item.harga === parseFloat(oldProduct.harga_jual_grosir || 0);
+                        } else {
+                            isGrosirItem = item.harga === parseFloat(product.harga_jual_grosir || 0) && item.harga !== parseFloat(product.harga_jual_ecer || product.harga_jual || 0);
                         }
+                        item.isGrosir = isGrosirItem;
+                        keranjangNeedsUpdate = true;
+                    }
+
+                    const newHarga = isGrosirItem ? parseFloat(product.harga_jual_grosir || 0) : parseFloat(product.harga_jual_ecer || product.harga_jual || 0);
+                    
+                    if (item.harga !== newHarga) {
+                        item.harga = newHarga;
+                        keranjangNeedsUpdate = true;
+                    }
+                    
+                    if (item.nama !== product.nama_barang) {
+                        item.nama = product.nama_barang;
+                        keranjangNeedsUpdate = true;
+                    }
+                    
+                    const newHargaBeli = parseFloat(product.harga_beli) || 0;
+                    if (item.harga_beli !== newHargaBeli) {
+                        item.harga_beli = newHargaBeli;
+                        keranjangNeedsUpdate = true;
                     }
                     return true;
                 });
@@ -722,8 +768,8 @@
                 tr.innerHTML = `
                     <td>${namaTampil}</td><td>${hargaEcerRp}</td><td>${hargaGrosirRp}</td>
                     <td>
-                        <button class="btn-beli" onclick="tambahKeKeranjang('${data.id}', '${safeNama}', ${hargaEcer})">+ Ecer</button>
-                        ${hargaGrosir > 0 ? `<button class="btn-beli btn-beli-grosir" onclick="tambahKeKeranjang('${data.id}', '${safeNama}', ${hargaGrosir})">+ Grosir</button>` : ''}
+                        <button class="btn-beli" onclick="tambahKeKeranjang('${data.id}', '${safeNama}', ${hargaEcer}, false)">+ Ecer</button>
+                        ${hargaGrosir > 0 ? `<button class="btn-beli btn-beli-grosir" onclick="tambahKeKeranjang('${data.id}', '${safeNama}', ${hargaGrosir}, true)">+ Grosir</button>` : ''}
                         <div style="margin-top: 5px;">
                             <a href="admin.html?id=${data.id}" style="color: #ffc107; text-decoration: none; font-size: 12px; font-weight: bold;">✏️ Edit</a>
                         </div>

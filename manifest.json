@@ -1,8 +1,8 @@
 {
-  "name": "Toko Bu Lilik Admin",
+  "name": "Toko Bu Lilik",
   "short_name": "Toko Bu Lilik",
-  "description": "Panel admin Toko Bu Lilik untuk input barang dan laporan transaksi.",
-  "start_url": "./admin.html",
+  "description": "Toko Bu Lilik.",
+  "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#007bff",
