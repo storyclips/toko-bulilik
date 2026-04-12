@@ -71,7 +71,7 @@
             </h3>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <span style="font-weight: bold; font-size: 16px;">Bayar:</span>
-                <input type="text" id="uangDibayar" placeholder="0" style="width: 140px; text-align: right; font-size: 16px; padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
+                <input type="text" id="uangDibayar" inputmode="numeric" placeholder="0" style="width: 140px; text-align: right; font-size: 16px; padding: 5px; border: 1px solid #ccc; border-radius: 4px;">
             </div>
             <div style="display: flex; justify-content: space-between; margin-bottom: 20px; font-size: 16px; font-weight: bold;">
                 <span>Kembali:</span> 
@@ -291,52 +291,83 @@
         };
 
         window.ubahQty = function(index, delta) {
+            let currentQty = parseInt(keranjang[index].qty) || 0;
             if (delta > 0) {
                 const cartItem = keranjang[index];
                 const product = allProducts.find(p => p.id === cartItem.id);
                 if (product && product.gunakan_stok) {
-                    if ((cartItem.qty + delta) > (product.stok || 0)) {
+                    if ((currentQty + delta) > (product.stok || 0)) {
                         showToast(`Maaf, sisa stok untuk ${cartItem.nama} hanya ${product.stok || 0}.`, "warning");
                         return;
                     }
                 }
             }
 
-            keranjang[index].qty += delta;
+            keranjang[index].qty = currentQty + delta;
             if (keranjang[index].qty <= 0) {
                 keranjang.splice(index, 1); // Hapus barang jika qty 0
             }
             renderKeranjang();
         };
 
-        window.setQty = function(index, value) {
-            const newQty = parseInt(value, 10);
-            if (isNaN(newQty) || newQty <= 0) {
-                keranjang.splice(index, 1); // Hapus jika diisi 0 atau teks tidak valid
+        let activeQtyIndex = -1;
+        let activeSelectionStart = 0;
+        let isRendering = false;
+
+        window.setQty = function(el, index, value) {
+            activeQtyIndex = index;
+            try { 
+                activeSelectionStart = el.selectionStart; 
+            } catch(e) { 
+                activeSelectionStart = value.length; 
+            }
+
+            value = value.replace(/[^0-9]/g, ''); // Pastikan hanya angka yang bisa masuk
+
+            if (value === '') {
+                keranjang[index].qty = ''; // Biarkan kosong sementara saat user menghapus angka
             } else {
-                const cartItem = keranjang[index];
-                const product = allProducts.find(p => p.id === cartItem.id);
-                
-                if (product && product.gunakan_stok) {
-                    if (newQty > (product.stok || 0)) {
-                        showToast(`Maaf, sisa stok untuk ${cartItem.nama} hanya ${product.stok || 0}.`, "warning");
-                        cartItem.qty = product.stok || 0;
+                const newQty = parseInt(value, 10);
+                if (isNaN(newQty) || newQty < 0) {
+                    keranjang.splice(index, 1);
+                    activeQtyIndex = -1;
+                } else {
+                    const cartItem = keranjang[index];
+                    const product = allProducts.find(p => p.id === cartItem.id);
+                    
+                    if (product && product.gunakan_stok) {
+                        if (newQty > (product.stok || 0)) {
+                            showToast(`Maaf, sisa stok untuk ${cartItem.nama} hanya ${product.stok || 0}.`, "warning");
+                            cartItem.qty = product.stok || 0;
+                        } else {
+                            cartItem.qty = newQty;
+                        }
                     } else {
                         cartItem.qty = newQty;
                     }
-                } else {
-                    cartItem.qty = newQty;
                 }
             }
             renderKeranjang();
         };
 
+        window.cekHapusQty = function(index) {
+            if (isRendering) return; // Mencegah trigger hapus otomatis saat merender ulang DOM
+            const item = keranjang[index];
+            // Hapus barang otomatis jika saat kursor pindah qty masih 0 atau kosong
+            if (item && (item.qty === '' || item.qty <= 0)) {
+                keranjang.splice(index, 1);
+                renderKeranjang();
+            }
+            activeQtyIndex = -1;
+        };
+
         function updateCartBadge() {
-            const totalQty = keranjang.reduce((sum, item) => sum + item.qty, 0);
+            const totalQty = keranjang.reduce((sum, item) => sum + (parseInt(item.qty) || 0), 0);
             document.querySelectorAll('.cart-badge').forEach(el => el.innerText = totalQty);
         }
 
         function renderKeranjang() {
+            isRendering = true;
             // Simpan status keranjang saat ini ke LocalStorage setiap kali ada perubahan
             localStorage.setItem('keranjang_toko_bulilik', JSON.stringify(keranjang));
 
@@ -350,11 +381,12 @@
                 totalBelanjaNominal = 0;
                 hitungKembalian();
                 updateCartBadge();
+                isRendering = false;
                 return;
             }
 
             keranjang.forEach((item, index) => {
-                const subtotal = item.qty * item.harga;
+                const subtotal = (parseInt(item.qty) || 0) * item.harga;
                 total += subtotal;
                 const tr = document.createElement('tr');
                 tr.className = 'cart-item';
@@ -365,7 +397,7 @@
                     </td>
                     <td style="text-align: center; white-space: nowrap; width: 1%; padding: 8px 4px;">
                         <button class="qty-btn" onclick="ubahQty(${index}, -1)">-</button>
-                        <input type="number" class="qty-input" value="${item.qty}" min="1" onchange="setQty(${index}, this.value)">
+                        <input type="number" class="qty-input" value="${item.qty}" min="0" oninput="setQty(this, ${index}, this.value)" onblur="cekHapusQty(${index})">
                         <button class="qty-btn" onclick="ubahQty(${index}, 1)">+</button>
                     </td>
                     <td style="text-align: right; font-weight: bold; white-space: nowrap; width: 1%;">${formatter.format(subtotal)}</td>
@@ -376,6 +408,24 @@
             totalBelanjaNominal = total;
             hitungKembalian();
             updateCartBadge();
+            
+            isRendering = false;
+
+            // Kembalikan fokus ke kolom input jika user masih mengetik
+            if (activeQtyIndex !== -1 && activeQtyIndex < keranjang.length) {
+                const inputs = document.querySelectorAll('.qty-input');
+                if (inputs[activeQtyIndex]) {
+                    const input = inputs[activeQtyIndex];
+                    input.focus();
+                    try {
+                        input.setSelectionRange(activeSelectionStart, activeSelectionStart);
+                    } catch(e) {
+                        const tempVal = input.value;
+                        input.value = '';
+                        input.value = tempVal;
+                    }
+                }
+            }
         }
 
         function hitungKembalian() {
